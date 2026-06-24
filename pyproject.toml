@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "process-adriac-hub"
+version = "0.0.1"
+description = "Ingest and retrieve ADRIAC sea level data"
+readme = "README.md"
+authors = [
+  { name="Tommaso Redaelli", email="tommaso.redaelli@gecosistema.com" }
+]
+license = { text = "TBD" }
+keywords = ["gis", "adriac", "sea level", "pygeoapi"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent"
+]
+dependencies = [
+  "python-dotenv",
+  "requests",
+  "filelock",
+  "click",
+  "boto3",
+  "numpy",
+  "pandas",
+  "scipy",
+  "xarray",
+  "rioxarray",
+  "netcdf4",
+  "geopandas"
+]
+
+[project.optional-dependencies]
+pygeoapi = [
+  "numpy",
+  "numba",
+  "pygeoapi",
+]
+
+[project.urls]
+Homepage = "https://github.com/SaferPlaces2023/process-adriac-hub"
+
+[project.scripts]
+adriac-ingestor = "process_adriac_hub.main:cli_run_adriac_ingestor"
+adriac-retriever = "process_adriac_hub.main:cli_run_adriac_retriever"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"process_adriac_hub.adriac" = ["adriac_ref_coords/*.pickle"]
