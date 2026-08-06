@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "process-adriac-hub"
-version = "0.0.1"
+version = "0.1.0"
 description = "Ingest and retrieve ADRIAC sea level data"
 readme = "README.md"
 authors = [

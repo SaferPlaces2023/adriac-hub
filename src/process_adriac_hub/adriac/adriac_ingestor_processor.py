@@ -90,8 +90,8 @@ class AdriacIngestorProcessor(BaseProcessor):
     def __init__(self, processor_def):
         super().__init__(processor_def, PROCESS_METADATA)
         
-        # Dual-mode configuration
-        self.processor_mode = os.getenv('ADRIAC_PROCESSOR_MODE', 'local').lower()
+        # Dual-mode configuration — prefer per-processor var, fall back to shared ADRIAC_PROCESSOR_MODE
+        self.processor_mode = os.getenv('ADRIAC_INGESTOR_PROCESSOR_MODE', os.getenv('ADRIAC_PROCESSOR_MODE', 'local')).lower()
         if self.processor_mode not in ['local', 'lambda']:
             self.processor_mode = 'local'
         Logger.debug(f'ADRIAC Ingestor processor mode: {self.processor_mode}')
@@ -106,7 +106,7 @@ class AdriacIngestorProcessor(BaseProcessor):
             if not self._lambda_function_name:
                 raise StatusException(
                     StatusException.INVALID,
-                    'ADRIAC_INGESTOR_LAMBDA_FUNCTION_NAME environment variable is required when ADRIAC_PROCESSOR_MODE=lambda'
+                    'ADRIAC_INGESTOR_LAMBDA_FUNCTION_NAME environment variable is required when ADRIAC_INGESTOR_PROCESSOR_MODE=lambda'
                 )
 
 
