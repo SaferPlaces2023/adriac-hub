@@ -91,10 +91,17 @@ class AdriacIngestorProcessor(BaseProcessor):
         super().__init__(processor_def, PROCESS_METADATA)
         
         # Dual-mode configuration — prefer per-processor var, fall back to shared ADRIAC_PROCESSOR_MODE
-        self.processor_mode = os.getenv('ADRIAC_INGESTOR_PROCESSOR_MODE', os.getenv('ADRIAC_PROCESSOR_MODE', 'local')).lower()
+        processor_mode_raw = os.getenv('ADRIAC_INGESTOR_PROCESSOR_MODE')
+        processor_mode_fallback = os.getenv('ADRIAC_PROCESSOR_MODE')
+        processor_mode_final = processor_mode_raw or processor_mode_fallback or 'local'
+        self.processor_mode = processor_mode_final.lower()
+        
+        # Validate processor mode
         if self.processor_mode not in ['local', 'lambda']:
+            Logger.debug(f'Invalid processor mode: {self.processor_mode}. Defaulting to local.')
             self.processor_mode = 'local'
-        Logger.debug(f'ADRIAC Ingestor processor mode: {self.processor_mode}')
+        
+        Logger.debug(f'ADRIAC Ingestor: ADRIAC_INGESTOR_PROCESSOR_MODE={processor_mode_raw}, ADRIAC_PROCESSOR_MODE={processor_mode_fallback}, resolved={self.processor_mode}')
         
         # Lambda configuration (only loaded if mode is lambda)
         self._lambda_client = None
@@ -102,7 +109,8 @@ class AdriacIngestorProcessor(BaseProcessor):
         self._lambda_region = None
         if self.processor_mode == 'lambda':
             self._lambda_function_name = os.getenv('ADRIAC_INGESTOR_LAMBDA_FUNCTION_NAME')
-            self._lambda_region = os.getenv('AWS_REGION', 'us-east-1')
+            self._lambda_region = os.getenv('AWS_REGION') or os.getenv('AWS_DEFAULT_REGION') or 'us-east-1'
+            Logger.debug(f'ADRIAC Ingestor Lambda Config: function_name={self._lambda_function_name}, region={self._lambda_region}')
             if not self._lambda_function_name:
                 raise StatusException(
                     StatusException.INVALID,
@@ -147,7 +155,7 @@ class AdriacIngestorProcessor(BaseProcessor):
         try:
             # Prepare payload
             payload = json.dumps(data)
-            Logger.debug(f'Invoking Lambda function: {self._lambda_function_name}')
+            Logger.debug(f'[ADRIAC INGESTOR] Invoking Lambda function: {self._lambda_function_name} in region {self._lambda_region}')
             
             # Invoke synchronously
             response = client.invoke(
@@ -155,6 +163,8 @@ class AdriacIngestorProcessor(BaseProcessor):
                 InvocationType='RequestResponse',
                 Payload=payload
             )
+            
+            Logger.debug(f'[ADRIAC INGESTOR] Lambda response status code: {response["StatusCode"]}')
             
             # Parse response
             if response['StatusCode'] != 200:
@@ -199,11 +209,11 @@ class AdriacIngestorProcessor(BaseProcessor):
             # Execute based on processor mode
             if self.processor_mode == 'lambda':
                 # Lambda mode: invoke external Lambda function
-                Logger.debug(f'Executing in Lambda mode')
+                Logger.debug(f'[ADRIAC INGESTOR] Executing in LAMBDA mode (function={self._lambda_function_name})')
                 outputs = self._invoke_lambda(data)
             else:
                 # Local mode: run ingestor locally (default, backward compatible)
-                Logger.debug(f'Executing in local mode')
+                Logger.debug(f'[ADRIAC INGESTOR] Executing in LOCAL mode')
                 cleanup_needed = True
                 
                 AdriacIngestor = _AdriacIngestor()
